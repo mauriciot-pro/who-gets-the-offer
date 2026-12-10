@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who Gets the Offer?</title>
+<meta name="description" content="Pick what share of live shopping sessions get an offer and see what share of buyers you reach.">
+<style>
+:root{--bg:#f7f7f4;--card:#fff;--ink:#1c1d1f;--muted:#5d6168;--line:#e3e3de;--accent:#0f6e5c;--accent-soft:#d6ece6;--base:#9aa0a6;--warn:#8a5a00}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141516;--card:#1d1f21;--ink:#ececea;--muted:#a3a7ad;--line:#33363a;--accent:#4fc2a8;--accent-soft:#1f3b35;--base:#6d7278;--warn:#e0b35a}}
+:root[data-theme="dark"]{--bg:#141516;--card:#1d1f21;--ink:#ececea;--muted:#a3a7ad;--line:#33363a;--accent:#4fc2a8;--accent-soft:#1f3b35;--base:#6d7278;--warn:#e0b35a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:880px;margin:0 auto;padding:28px 16px 48px}
+h1{font-size:1.9rem;line-height:1.2;margin:0 0 6px}
+.lede{color:var(--muted);margin:0 0 22px;max-width:62ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.answer{font-size:1.25rem;line-height:1.45;margin:0 0 18px}
+.answer b{color:var(--accent);font-size:1.6rem}
+label{display:flex;justify-content:space-between;font-weight:600;margin-bottom:6px}
+input[type=range]{width:100%;accent-color:var(--accent);height:28px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:18px}
+.tile{border:1px solid var(--line);border-radius:10px;padding:12px}
+.tile .k{font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.tile .v{font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .s{font-size:.85rem;color:var(--muted)}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.presets button{font:inherit;font-size:.9rem;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:4px 12px;cursor:pointer}
+.presets button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent)}
+h2{font-size:1.1rem;margin:28px 0 8px}
+svg{width:100%;height:auto;display:block}
+.chart text{fill:var(--muted);font-size:12px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.85rem;color:var(--muted);margin-top:6px}
+.sw{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:6px}
+ul{padding-left:20px;margin:6px 0}
+.notes{font-size:.92rem;color:var(--muted)}
+.notes b{color:var(--ink)}
+.flag{color:var(--warn)}
+.limits{margin-top:16px;border-left:4px solid var(--warn)}
+.limits h3{margin:0 0 4px;font-size:1rem}
+footer{margin-top:28px;font-size:.8rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Who gets the offer?</h1>
+  <p class="lede">For a promotions manager deciding which live shopping sessions get a coupon, free shipping or live chat. Sessions are ranked by how likely our model thinks they are to buy. Move the slider to choose how many of them get the offer.</p>
+
+  <section class="card" aria-live="polite">
+    <p class="answer" id="answer"></p>
+    <label for="pct"><span>Share of sessions that get the offer</span><span id="pctOut"></span></label>
+    <input id="pct" type="range" min="1" max="100" step="1" value="20">
+    <div class="presets" role="group" aria-label="Quick picks">
+      <button data-p="5">Top 5%</button><button data-p="10">Top 10%</button><button data-p="20">Top 20%</button><button data-p="30">Top 30%</button><button data-p="50">Top 50%</button>
+    </div>
+    <div class="tiles">
+      <div class="tile"><div class="k">Sessions offered</div><div class="v" id="tOffered"></div><div class="s">of 2,000 validation sessions</div></div>
+      <div class="tile"><div class="k">Buyers reached</div><div class="v" id="tBuyers"></div><div class="s" id="tBuyersS"></div></div>
+      <div class="tile"><div class="k">Better than random</div><div class="v" id="tLift"></div><div class="s" id="tLiftS"></div></div>
+      <div class="tile"><div class="k">Offers that land on a buyer</div><div class="v" id="tPrec"></div><div class="s">vs 15.6% if offered at random</div></div>
+    </div>
+  </section>
+
+  <div class="card notes limits">
+    <h3 class="flag">Limits: read before you act</h3>
+    <ul>
+      <li><b>It ranks, it does not predict who an offer will change.</b> Some top-ranked sessions would buy without a coupon.</li>
+      <li><b>Most offers still miss.</b> At the top 20%, about 4 in 10 offered sessions buy (39.5%); 6 in 10 do not.</li>
+      <li><b>Past data only.</b> Built on sessions from one public dataset, without page-value data. Live traffic may behave differently, so try it on a small share first.</li>
+    </ul>
+  </div>
+
+  <h2>How fast buyers add up as you offer more sessions</h2>
+  <div class="card">
+    <svg class="chart" id="chart" viewBox="0 0 640 340" role="img" aria-label="Cumulative share of buyers reached by share of sessions offered, model ranking versus random"></svg>
+    <div class="legend"><span><span class="sw" style="background:var(--accent)"></span>Ranked by our model</span><span><span class="sw" style="background:var(--base)"></span>Random pick (no model)</span></div>
+  </div>
+
+  <h2>What to know before you use it</h2>
+  <div class="card notes">
+    <ul>
+      <li><b>Where these numbers come from.</b> Every figure above is computed from predictions the model already made on 2,000 sessions (a random sample of the 2,466-session validation set), of which 312 bought. The page does not make new predictions.</li>
+      <li><b>Overall model quality, kept separate.</b> Cross-validated ROC-AUC on the training set is <b>0.776</b> (approx. 95% interval 0.766 to 0.787, 5 folds). In plain terms: pick one buyer and one non-buyer at random, and the model ranks the buyer higher about 78 times out of 100 (0.5 would be a coin flip). It describes the model overall, not the slider.</li>
+      <li class="flag"><b>Two "top 20%" numbers, on purpose.</b> Our poster reported that the top 20% reaches 47% of buyers, measured with cross-validation. On this 2,000-session validation sample the top 20% reaches 51% (158 of 312). Both are honest; they use different data. Two sessions tie exactly at the 20% cutoff, so a recount can give 157 or 158; the page counts 158.</li>
+      <li><b>What the model relies on most</b> (validation score drop when shuffled): exit rates, time on product pages, month, number of product pages viewed, administrative pages. This shows what the model leans on, not what causes a purchase, and not which way it pushes.</li>
+      <li><b>Page value is left out on purpose.</b> The model does not use the PageValues field.</li>
+      <li><b>Model:</b> histogram gradient boosting classifier. Data: public online shoppers sessions dataset.</li>
+    </ul>
+  </div>
+  <footer>Prototype v1 · course project · numbers from the validated notebook export only</footer>
+</main>
+<script>
+const HX="a807fee55a947ccff570065fac4022385148e8b08e9b51d5850acd220f916c2c512ae2858505582d11048422038000020d017304321309441f0a0c466131a0c40444808880a22500084c1a1442000e21046a0000000411082001010008000000546021404001c8080828884801800028204410000140000000000010001000080000400800100002286002280080000000802200004004000080000000000120040800809000000040000110400001000100040000000000040001200000000000200000000000000000000000000000000008000000000000002000000000100000000000000000000000000000000000000000000000000000";const ROWS=[];for(const c of HX){const v=parseInt(c,16);for(let j=3;j>=0;j--)ROWS.push([0,(v>>j)&1])}
+const N=ROWS.length, TOTAL=ROWS.reduce((s,r)=>s+r[1],0), BASE=TOTAL/N;
+const cum=[0];for(const r of ROWS)cum.push(cum[cum.length-1]+r[1]);
+const fmt=n=>n.toLocaleString('en-US');
+const $=id=>document.getElementById(id);
+const slider=$('pct');
+function stats(p){const k=Math.round(N*p/100),b=cum[k];return{k,b,share:b/TOTAL,prec:b/k,lift:(b/TOTAL)/(k/N)}}
+// chart
+const W=640,H=340,L=48,R=16,T=14,B=42,pw=W-L-R,ph=H-T-B;
+const x=v=>L+v*pw,y=v=>T+(1-v)*ph;
+let svg='';
+for(let i=0;i<=4;i++){const v=i/4;svg+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v*100}%</text><text x="${x(v)}" y="${H-B+18}" text-anchor="middle">${v*100}%</text>`}
+svg+=`<text x="${L+pw/2}" y="${H-4}" text-anchor="middle">Share of sessions offered (highest likelihood first)</text>`;
+svg+=`<text transform="translate(12 ${T+ph/2}) rotate(-90)" text-anchor="middle">Share of buyers reached</text>`;
+svg+=`<line x1="${x(0)}" y1="${y(0)}" x2="${x(1)}" y2="${y(1)}" stroke="var(--base)" stroke-width="2" stroke-dasharray="5 4"/>`;
+let d='M'+x(0)+' '+y(0);for(let k=10;k<=N;k+=10)d+=` L${x(k/N).toFixed(1)} ${y(cum[k]/TOTAL).toFixed(1)}`;
+svg+=`<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>`;
+svg+=`<line id="mv" stroke="var(--accent)" stroke-opacity=".4"/><line id="mh" stroke="var(--accent)" stroke-opacity=".4"/><circle id="dot" r="6" fill="var(--accent)" stroke="var(--card)" stroke-width="2"/>`;
+$('chart').innerHTML=svg;
+function render(){
+  const p=+slider.value,s=stats(p);
+  $('pctOut').textContent=p+'%';
+  $('answer').innerHTML=`Offer the top <b>${p}%</b> of sessions and you reach <b>${Math.round(s.share*100)}%</b> of buyers.`;
+  $('tOffered').textContent=fmt(s.k);
+  $('tBuyers').textContent=(s.share*100).toFixed(1)+'%';
+  $('tBuyersS').textContent=`${fmt(s.b)} of ${fmt(TOTAL)} buyers`;
+  $('tLift').textContent=s.lift.toFixed(2)+'×';
+  $('tLiftS').textContent=`random ${p}% would reach about ${p}% of buyers`;
+  $('tPrec').textContent=(s.prec*100).toFixed(1)+'%';
+  const cx=x(s.k/N),cy=y(s.share);
+  const set=(id,a)=>{for(const k in a)$(id).setAttribute(k,a[k])};
+  set('dot',{cx,cy});set('mv',{x1:cx,x2:cx,y1:y(0),y2:cy});set('mh',{x1:x(0),x2:cx,y1:cy,y2:cy});
+  document.querySelectorAll('.presets button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p==p));
+}
+slider.addEventListener('input',render);
+document.querySelectorAll('.presets button').forEach(b=>b.addEventListener('click',()=>{slider.value=b.dataset.p;render()}));
+render();
+</script>
+</body>
+</html>
